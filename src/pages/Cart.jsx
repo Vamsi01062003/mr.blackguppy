@@ -1,3 +1,4 @@
+import { cartKey } from "../lib/cartVariant";
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Cart.css";
@@ -76,14 +77,14 @@ export default function Cart() {
     if (newQty < 1) return;
 
     const updated = items.map((item) =>
-      String(item.id) === String(id) ? { ...item, quantity: newQty } : item,
+      cartKey(item) === String(id) ? { ...item, quantity: newQty } : item,
     );
 
     updateCartAndNotify(updated);
   };
 
   const removeFromCart = (id) => {
-    const updated = items.filter((item) => String(item.id) !== String(id));
+    const updated = items.filter((item) => cartKey(item) !== String(id));
     updateCartAndNotify(updated);
   };
 
@@ -125,7 +126,7 @@ export default function Cart() {
         const qty = Number(item.quantity) || 1;
         const formatted = formatPrice(getEffectivePrice(item));
         return (
-          `${index + 1}. *${item.name || "Item"}*\n` +
+          `${index + 1}. *${item.name || "Item"}${item.variant_label ? ` (${item.variant_label})` : ""}*\n` +
           `   Quantity: ${qty}\n` +
           `   Price: ${formatted ? `${formatted} each` : "Price on request"}`
         );
@@ -213,7 +214,7 @@ export default function Cart() {
                     item.image_url || item.image || item.imageUrl || "";
 
                   return (
-                    <article className="cart-item" key={item.id}>
+                    <article className="cart-item" key={cartKey(item)}>
                       <div className="cart-item-image">
                         {itemImage ? (
                           <img
@@ -229,7 +230,11 @@ export default function Cart() {
                       </div>
 
                       <div className="cart-item-details">
-                        <h3>{item.name || "Unnamed Product"}</h3>
+                        <h3>
+                            {item.name || "Unnamed Product"}
+                            {item.variant_label &&
+                              ` — ${item.variant_label}`}
+                          </h3>
 
                         <p className="cart-item-price">
                           {formatPrice(getEffectivePrice(item)) || "Price on request"}
@@ -249,7 +254,7 @@ export default function Cart() {
                               type="button"
                               onClick={() =>
                                 updateQuantity(
-                                  item.id,
+                                  cartKey(item),
                                   Math.max(1, (Number(item.quantity) || 1) - 1),
                                 )
                               }
@@ -265,7 +270,7 @@ export default function Cart() {
                               type="button"
                               onClick={() =>
                                 updateQuantity(
-                                  item.id,
+                                  cartKey(item),
                                   (Number(item.quantity) || 1) + 1,
                                 )
                               }
@@ -278,7 +283,7 @@ export default function Cart() {
                           <button
                             type="button"
                             className="cart-remove-button"
-                            onClick={() => removeFromCart(item.id)}
+                            onClick={() => removeFromCart(cartKey(item))}
                           >
                             Remove
                           </button>

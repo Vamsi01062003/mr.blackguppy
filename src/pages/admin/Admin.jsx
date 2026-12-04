@@ -6,6 +6,7 @@ import OffersManager from "./OffersManager";
 
 
 
+
 const STORAGE_BUCKET = "mr-black-guppy-images";
 
 
@@ -59,6 +60,7 @@ const EMPTY_PRODUCT = {
   discount_price: "",
 
   discount_enabled: false,
+  variants: [],
 
   description: "",
 
@@ -499,8 +501,39 @@ function ProductModal({
       return;
 
     }
+    if (section !== "fish") {
+      const variants = Array.isArray(form.variants)
+        ? form.variants : [];
 
+      const labels = new Set();
 
+      for (const variant of variants) {
+        const label = String(variant.label || "").trim();
+        const price = Number(variant.price);
+        const discount = variant.discount_price;
+
+        if (!label || variant.price === "" ||
+            !Number.isFinite(price) || price <= 0) {
+          alert("Enter a valid size/watts and price.");
+          return;
+        }
+
+        if (labels.has(label.toLowerCase())) {
+          alert("Duplicate size/watts: " + label);
+          return;
+        }
+
+        labels.add(label.toLowerCase());
+
+        if (discount !== "" && discount != null &&
+            (!Number.isFinite(Number(discount)) ||
+             Number(discount) <= 0 ||
+             Number(discount) >= price)) {
+          alert("Variant discount must be below the regular price.");
+          return;
+        }
+      }
+    }
 
     if (form.discount_enabled) {
       const originalPrice = Number(form.price);
@@ -670,7 +703,122 @@ function ProductModal({
 
 
 
-              <label style={styles.label}>Size</label>
+
+                {!isFish && (
+                  <div style={{
+                    border: "1px solid #b89a62",
+                    borderRadius: 12,
+                    padding: 16,
+                    margin: "18px 0"
+                  }}>
+                    <h3>Size / Watts Pricing</h3>
+
+                    <p style={{ fontSize: 12, marginBottom: 12 }}>
+                      Optional: Add different sizes or watts
+                      with individual prices.
+                    </p>
+
+                    {(form.variants || []).map((variant, index) => (
+                      <div
+                        key={index}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr 1fr auto",
+                          gap: 8,
+                          marginBottom: 12
+                        }}
+                      >
+                        <input
+                          style={{ ...styles.input, minWidth: 0 }}
+                          placeholder="15W / 25W / Large"
+                          aria-label="Size or watts"
+                          value={variant.label || ""}
+                          onChange={e => setForm(prev => ({
+                            ...prev,
+                            variants: prev.variants.map((v, i) =>
+                              i === index
+                                ? { ...v, label: e.target.value }
+                                : v
+                            )
+                          }))}
+                        />
+
+                        <input
+                          style={{ ...styles.input, minWidth: 0 }}
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          placeholder="Price"
+                          aria-label="Variant price"
+                          value={variant.price ?? ""}
+                          onChange={e => setForm(prev => ({
+                            ...prev,
+                            variants: prev.variants.map((v, i) =>
+                              i === index
+                                ? { ...v, price: e.target.value }
+                                : v
+                            )
+                          }))}
+                        />
+
+                        <input
+                          style={{ ...styles.input, minWidth: 0 }}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Discount"
+                          aria-label="Variant discount"
+                          value={variant.discount_price ?? ""}
+                          onChange={e => setForm(prev => ({
+                            ...prev,
+                            variants: prev.variants.map((v, i) =>
+                              i === index
+                                ? { ...v, discount_price: e.target.value }
+                                : v
+                            )
+                          }))}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => setForm(prev => ({
+                            ...prev,
+                            variants: prev.variants.filter(
+                              (_, i) => i !== index
+                            )
+                          }))}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => setForm(prev => ({
+                        ...prev,
+                        variants: [
+                          ...(prev.variants || []),
+                          {
+                            label: "",
+                            price: "",
+                            discount_price: ""
+                          }
+                        ]
+                      }))}
+                      style={{
+                        padding: "10px 14px",
+                        border: "1px solid #b89a62",
+                        borderRadius: 8,
+                        cursor: "pointer"
+                      }}
+                    >
+                      + Add Size / Watts
+                    </button>
+                  </div>
+                )}
+
+<label style={styles.label}>Size</label>
 
               <input
 
@@ -1521,6 +1669,19 @@ function AdminDashboard({ user, onLogout }) {
           form.stock === "" || form.stock === null ? 0 : Number(form.stock),
 
         image_url: imageUrl,
+          ...(section.productTable === "plant_accessory_products"
+            ? {
+                variants: (form.variants || []).map(v => ({
+                  label: String(v.label).trim(),
+                  price: Number(v.price),
+                  discount_price:
+                    v.discount_price === "" ||
+                    v.discount_price == null
+                      ? null
+                      : Number(v.discount_price)
+                }))
+              }
+            : {}),
 
       };
 

@@ -27,3 +27,620 @@
   margin: 8px 0 0;
   max-width: 780px;
 }
+
+/* Offer scheduling fields */
+.mbg-admin-offer__time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  gap: 8px;
+}
+
+.mbg-admin-offer__dates input[readonly] {
+  background: #f0f4f2;
+  color: #536b63;
+  cursor: default;
+}
+
+/* ========================================
+   PROFESSIONAL OFFERS ADMIN DASHBOARD
+   ======================================== */
+
+.mbg-admin-offer {
+  --offer-accent: #155347;
+  --offer-border: #e0e7e4;
+  --offer-muted: #71807b;
+  --offer-surface: #f7f9f8;
+  width: 100%;
+  max-width: 1180px;
+  font-family: inherit;
+  color: #203a34;
+}
+
+.mbg-admin-offer > header {
+  margin-bottom: 24px;
+}
+
+.mbg-admin-offer > header h1 {
+  font-family: inherit;
+  font-size: clamp(23px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.mbg-admin-offer__label {
+  color: #71807b;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+.mbg-admin-offer__panel {
+  padding: 22px;
+  margin-bottom: 16px;
+  border: 1px solid var(--offer-border);
+  border-radius: 12px;
+  box-shadow: none;
+  background: #fff;
+}
+
+.mbg-admin-offer__panel h2 {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: #203a34;
+}
+
+.mbg-admin-offer__panel > p {
+  margin: 7px 0 18px;
+  font-size: 12px;
+  color: var(--offer-muted);
+}
+
+/* Three compact image cards */
+
+.mbg-slide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mbg-slide-card {
+  min-width: 0;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--offer-border);
+  border-radius: 10px;
+}
+
+.mbg-slide-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mbg-slide-heading strong {
+  font-size: 13px;
+}
+
+.mbg-slide-heading span {
+  font-size: 10px;
+  color: var(--offer-muted);
+}
+
+.mbg-slide-thumbnail {
+  width: 100%;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f6f4;
+  border: 1px dashed #d3ded8;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.mbg-slide-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mbg-slide-thumbnail span {
+  color: #84928b;
+  font-size: 12px;
+}
+
+/* Upload and remove buttons */
+
+.mbg-admin-offer .mbg-slide-card .mbg-upload-button {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  background: #edf5f0;
+  color: var(--offer-accent);
+  border: 1px solid #d5e6dc;
+  border-radius: 7px;
+  padding: 10px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.mbg-upload-button:hover {
+  background: #dcece2 !important;
+}
+
+.mbg-upload-button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mbg-upload-button:focus-within {
+  outline: 2px solid var(--offer-accent);
+  outline-offset: 2px;
+}
+
+.mbg-remove-button {
+  width: 100%;
+  padding: 8px;
+  margin-top: 7px;
+  border: 0;
+  background: transparent;
+  color: #ad4545;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mbg-remove-button:hover {
+  background: #fff1f1;
+  border-radius: 6px;
+}
+
+.mbg-file-name {
+  overflow-wrap: anywhere;
+}
+
+/* Slideshow duration */
+
+.mbg-slide-duration {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--offer-border);
+}
+
+.mbg-slide-duration strong {
+  font-size: 13px;
+}
+
+.mbg-admin-offer .mbg-slide-duration select {
+  width: 145px;
+  flex-shrink: 0;
+}
+
+/* Form fields */
+
+.mbg-admin-offer input:not([type=checkbox]):not([type=file]),
+.mbg-admin-offer textarea,
+.mbg-admin-offer select {
+  font-size: 13px;
+  padding: 11px 12px;
+  border: 1px solid #dce4df;
+  border-radius: 7px;
+  outline: none;
+}
+
+.mbg-admin-offer input:focus,
+.mbg-admin-offer textarea:focus,
+.mbg-admin-offer select:focus {
+  border-color: #58917c;
+  box-shadow: 0 0 0 3px rgba(21, 83, 71, 0.08);
+}
+
+.mbg-admin-offer textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.mbg-admin-offer__dates {
+  gap: 14px;
+}
+
+.mbg-admin-offer__dates > div {
+  padding: 14px;
+  border: 1px solid var(--offer-border);
+  background: #fafcfb;
+  border-radius: 9px;
+}
+
+.mbg-admin-offer__dates > div > label:first-child {
+  margin-top: 0;
+}
+
+.mbg-admin-offer__dates input[readonly] {
+  background: #edf2ef !important;
+  color: #536b63 !important;
+  cursor: default;
+}
+
+.mbg-admin-offer__check {
+  padding: 12px;
+  border: 1px solid #dce9e0;
+  background: #f4f8f5;
+  border-radius: 8px;
+}
+
+.mbg-admin-offer input[type=checkbox] {
+  accent-color: var(--offer-accent);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Featured product selection */
+
+.mbg-admin-offer__list {
+  gap: 8px;
+  max-height: 340px;
+  padding: 2px;
+}
+
+.mbg-admin-offer__item {
+  background: #fff;
+  padding: 10px;
+  border: 1px solid var(--offer-border);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.mbg-admin-offer__item:hover {
+  background: #f5f9f6;
+  border-color: #9cbcac;
+}
+
+.mbg-admin-offer__item.is-selected {
+  background: #eaf5ee;
+  border-color: #6fa58a;
+}
+
+.mbg-admin-offer__thumb {
+  width: 44px;
+  height: 44px;
+}
+
+.mbg-admin-offer__selected {
+  padding-top: 12px;
+  margin-top: 15px;
+}
+
+/* Save action */
+
+.mbg-save-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--offer-border);
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.mbg-admin-offer__save {
+  background: var(--offer-accent);
+  font-size: 13px;
+  font-weight: 650;
+  padding: 12px 24px;
+  border-radius: 7px;
+  transition: background 0.2s;
+}
+
+.mbg-admin-offer__save:hover {
+  background: #103f35;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 850px) {
+  .mbg-slide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .mbg-admin-offer__panel {
+    padding: 15px;
+  }
+
+  .mbg-slide-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mbg-slide-thumbnail {
+    height: 125px;
+  }
+
+  .mbg-admin-offer__dates,
+  .mbg-admin-offer__filters,
+  .mbg-admin-offer__list {
+    grid-template-columns: 1fr;
+  }
+
+  .mbg-save-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mbg-admin-offer__save {
+    width: 100%;
+  }
+}
+
+/* Independent announcement templates */
+
+.mbg-form-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.mbg-slot-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 22px;
+}
+
+.mbg-slot-selector button {
+  background: #f8faf9;
+  color: #334155;
+  border: 1px solid #dce4e0;
+  border-radius: 8px;
+  padding: 13px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mbg-slot-selector button.is-active {
+  background: #155347;
+  border-color: #155347;
+  color: #ffffff;
+}
+
+.mbg-section-subtitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: #243c35;
+  margin: 26px 0 14px;
+  padding-top: 18px;
+  border-top: 1px solid #e4e9e6;
+}
+
+.mbg-template-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 26px 16px;
+  margin-bottom: 18px;
+  border: 1px dashed #aabeb4;
+  border-radius: 10px;
+  background: #f8faf9;
+}
+
+.mbg-template-upload .mbg-upload-button {
+  min-width: 180px;
+  text-align: center;
+}
+
+.mbg-template-upload small {
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mbg-admin-offer .mbg-slide-thumbnail {
+  aspect-ratio: 16 / 9;
+  height: auto;
+  overflow: hidden;
+}
+
+.mbg-admin-offer .mbg-slide-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mbg-admin-offer .mbg-slide-grid {
+  margin-bottom: 0;
+}
+
+.mbg-admin-offer .mbg-save-bar {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mbg-form-fieldset:disabled {
+  opacity: 0.7;
+}
+
+@media (max-width: 600px) {
+  .mbg-slot-selector {
+    gap: 5px;
+  }
+
+  .mbg-slot-selector button {
+    font-size: 12px;
+    padding: 12px 5px;
+  }
+
+  .mbg-admin-offer .mbg-slide-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mbg-admin-offer .mbg-slide-card {
+    padding: 6px;
+    min-width: 0;
+  }
+
+  .mbg-admin-offer .mbg-slide-heading {
+    font-size: 11px;
+  }
+
+  .mbg-admin-offer .mbg-slide-thumbnail span {
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .mbg-admin-offer .mbg-save-bar button {
+    width: 100%;
+  }
+}
+
+
+/* Avanthika Aquatics admin design */
+
+.mbg-admin-offer {
+  color: #17343c;
+  max-width: 1200px;
+}
+
+.mbg-admin-offer .mbg-admin-offer__panel {
+  background: #fff;
+  border: 1px solid #dce7e7;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 25px;
+}
+
+.mbg-admin-offer .mbg-admin-offer__panel h2 {
+  font-size: 21px;
+  color: #17343c;
+}
+
+.mbg-admin-offer input:not([type="checkbox"]):not([type="file"]),
+.mbg-admin-offer select,
+.mbg-admin-offer textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #d2dfe0;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font: inherit;
+  background: white;
+  color: #12343a;
+}
+
+.mbg-admin-offer .mbg-admin-offer__save,
+.mbg-admin-offer .mbg-history-edit,
+.mbg-admin-offer .mbg-upload-button {
+  border: 0;
+  border-radius: 8px;
+  background: #087f8c;
+  color: white;
+  padding: 11px 17px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.mbg-quick-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mbg-quick-templates button {
+  border: 0;
+  border-radius: 8px;
+  background: #214737;
+  color: white;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mbg-quick-templates button.is-selected {
+  background: #087f8c;
+  outline: 2px solid #9ad6db;
+}
+
+.mbg-offer-history {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 15px;
+  border: 1px solid #dce7e7;
+  background: white;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+
+.mbg-offer-history img {
+  width: 125px;
+  height: 85px;
+  object-fit: contain;
+  background: #e9f0ee;
+  border-radius: 7px;
+}
+
+.mbg-history-details {
+  flex: 1;
+  min-width: 180px;
+  display: grid;
+  gap: 5px;
+}
+
+.mbg-history-details small {
+  font-size: 13px;
+  color: #526773;
+}
+
+.mbg-admin-offer .mbg-template-upload {
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+  align-items: flex-start;
+}
+
+
+/* Restrict the file picker to the upload button */
+.mbg-admin-offer .mbg-template-upload {
+  position: relative !important;
+}
+
+.mbg-admin-offer .mbg-template-upload .mbg-upload-button {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.mbg-admin-offer .mbg-template-upload input[type="file"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0 !important;
+}

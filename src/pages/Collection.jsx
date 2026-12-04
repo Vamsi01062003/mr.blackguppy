@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import "./collection.css";
 
@@ -482,23 +482,22 @@ export default function Collection() {
      in fish_categories or in the loaded products
      ======================================================= */
   const categoryFilterList = useMemo(() => {
-    return [
-      "All",
-      "Bettas",
-      "Imported Guppyes",
-      "flowerhorns",
-      "Fancy Guppys",
-      "polar parrots",
-      "veiltail zebars",
-      "platys",
-      "mollys",
-      "goldfishes",
-      "gouramis",
-      "chennafishes",
-      "shrimps",
-      "snails",
-    ];
-  }, []);
+    const names = categories
+      .map(category => String(category.name || "").trim())
+      .filter(Boolean);
+
+    return ["All", ...Array.from(new Set(names))];
+  }, [categories]);
+
+  useEffect(() => {
+    if (
+      !loading &&
+      activeCategory !== "All" &&
+      !categoryFilterList.includes(activeCategory)
+    ) {
+      setActiveCategory("All");
+    }
+  }, [categoryFilterList, activeCategory, loading]);
 
   /* =======================================================
      CATEGORY LOOKUP
@@ -565,7 +564,7 @@ export default function Collection() {
 
     const selectedCategory = normalize(activeCategory);
 
-    return fishWithCategories.filter((item) => {
+    const matching = fishWithCategories.filter((item) => {
       const name = normalize(item.name);
 
       const categoryName = normalize(item.categoryName);
@@ -623,7 +622,58 @@ export default function Collection() {
 
       return matchesCategory && matchesSearch;
     });
-  }, [fishWithCategories, activeCategory, search]);
+
+    const categoryRank = new Map(
+      categories.map((category, index) => [
+        normalize(category.name),
+        index
+      ])
+    );
+
+    const effectivePrice = (item) => {
+      const original = Number(item.price);
+      const discount = Number(item.discount_price);
+
+      if (item.price == null || item.price === "" ||
+          !Number.isFinite(original) || original < 0) {
+        return Infinity;
+      }
+
+      if (
+        item.discount_price != null &&
+        item.discount_price !== "" &&
+        Number.isFinite(discount) &&
+        discount > 0 &&
+        discount < original
+      ) {
+        return discount;
+      }
+
+      return original;
+    };
+
+    return matching.sort((a, b) => {
+      const rankA = categoryRank.get(normalize(a.categoryName)) ?? Infinity;
+      const rankB = categoryRank.get(normalize(b.categoryName)) ?? Infinity;
+
+      if (rankA !== rankB) return rankA - rankB;
+
+      const categoryCompare = String(a.categoryName || "")
+        .localeCompare(String(b.categoryName || ""));
+
+      if (categoryCompare !== 0) return categoryCompare;
+
+      const priceCompare = effectivePrice(a) - effectivePrice(b);
+
+      if (!Number.isNaN(priceCompare) && priceCompare !== 0) {
+        return priceCompare;
+      }
+
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+  }, [fishWithCategories, activeCategory, search, categories]);
+
+  const visibleFish = filteredFish.slice(0, visibleCount);
 
   /* =======================================================
      DEBUG
@@ -765,7 +815,13 @@ export default function Collection() {
               ================================================= */}
           {!loading && !error && filteredFish.length > 0 && (
             <div className="collection-grid">
-              {filteredFish.slice(0, visibleCount).map((item) => {
+              {visibleFish.map((item, index) => {
+                const previous = visibleFish[index - 1];
+
+                const newCategory =
+                  index === 0 ||
+                  normalize(previous?.categoryName) !==
+                  normalize(item.categoryName);
                 const imageUrl = getFishImageUrl(item.image_url);
 
                 const cartItem = cart.find(
@@ -789,7 +845,13 @@ export default function Collection() {
                   : 0;
 
                 return (
-                  <article key={item.id} className="collection-card">
+                  <Fragment key={item.id}>
+                    {newCategory && (
+                      <h2 className="collection-category-heading">
+                        {item.categoryName || "Other"}
+                      </h2>
+                    )}
+                  <article className="collection-card">
                     {/* =====================================
                           IMAGE
                           ===================================== */}
@@ -916,6 +978,7 @@ export default function Collection() {
                       </button>
                     </div>
                   </article>
+                  </Fragment>
                 );
               })}
 

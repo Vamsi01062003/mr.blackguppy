@@ -8,6 +8,7 @@ const EMPTY = { is_active: false, title: "", description: "", image_url: "", pro
 
 export default function Notifications() {
   const [offer, setOffer] = useState(EMPTY);
+  const [offerSlides, setOfferSlides] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,11 +59,21 @@ export default function Notifications() {
     if (!supabase) { setError("Offers are temporarily unavailable."); setLoading(false); return; }
     let active = true;
     const load = async () => {
-      const { data, error: loadError } = await supabase.from("offer_showcase").select("*").eq("id", 1).maybeSingle();
+      const [slideResult, settingsResult] = await Promise.all([
+        supabase.from("offer_slides")
+          .select("id,title,description,image_url,is_active,starts_at,ends_at")
+          .order("id"),
+        supabase.rpc("get_offer_settings")
+      ]);
+
+      const loadError = slideResult.error || settingsResult.error;
+      const data = settingsResult.data?.[0] || EMPTY;
       if (!active) return;
       if (loadError) { setError("Offers are temporarily unavailable."); setLoading(false); return; }
       const current = data || EMPTY;
       setOffer(current);
+      setOfferSlides(slideResult.data || []);
+      setClock(Date.now());
       const ids = Array.isArray(current.product_refs) ? current.product_refs : [];
       if (!ids.length) { setProducts([]); setLoading(false); setError(""); return; }
       const fetches = ["fish", "plants"].map(async type => {
@@ -85,7 +96,7 @@ export default function Notifications() {
     };
     load();
     const refresh = window.setInterval(load, 60000);
-    const ticker = window.setInterval(() => setClock(Date.now()), 60000);
+    const ticker = window.setInterval(() => setClock(Date.now()), 1000);
     const onFocus = () => load();
     document.addEventListener("visibilitychange", onFocus);
     return () => { active = false; window.clearInterval(refresh); window.clearInterval(ticker); document.removeEventListener("visibilitychange", onFocus); };
@@ -123,22 +134,63 @@ export default function Notifications() {
     }
   };
 
-  const visible = useMemo(() => isLive(offer), [offer, clock]);
-  const mainImage = imageUrl(offer.image_url, OFFER_BUCKET);
+  const liveSlides = useMemo(() =>
+    offerSlides.filter(row =>
+      isLive(row) && imageUrl(row.image_url, OFFER_BUCKET)
+    ), [offerSlides, clock]);
+
+  const visible = liveSlides.length > 0;
+
+  const slides = liveSlides.map(row =>
+    imageUrl(row.image_url, OFFER_BUCKET)
+  );
+
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  const activeIndex = slides.length
+    ? slideIndex % slides.length
+    : 0;
+
+  const activeSlide = liveSlides[activeIndex] || EMPTY;
+
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [liveSlides.length]);
+
+  useEffect(() => {
+    if (!visible || slides.length < 2) return;
+
+    const seconds = Math.min(
+      15,
+      Math.max(2, Number(offer.slide_interval_seconds) || 5)
+    );
+
+    const timer = window.setInterval(() => {
+      setSlideIndex(index => (index + 1) % slides.length);
+    }, seconds * 1000);
+
+    return () => window.clearInterval(timer);
+  }, [visible, slides.length, offer.slide_interval_seconds]);
+
+  const changeSlide = direction => {
+    setSlideIndex(index =>
+      (index + direction + slides.length) % slides.length
+    );
+  };
   return (
     <section className="mbg-offers" id="offers-section" aria-labelledby="mbg-offers-heading">
       <div className="mbg-offers__inner">
-        <div className="mbg-offers__heading"><span className="mbg-offers__eyebrow"><Sparkles size={15}/> THE MR BLACK GUPPY EDIT</span><h2 id="mbg-offers-heading">Offers <em>& Announcements</em></h2></div>
+        <h2 id="mbg-offers-heading" className="mbg-offers__sr-only">Current offers</h2>
         {loading ? <div className="mbg-offers__state" role="status">Loading the latest offer…</div> : error ? <div className="mbg-offers__state" role="alert">{error}</div> : !visible ? <div className="mbg-offers__state"><Sparkles size={27}/><h3>Something special is coming</h3><p>Check back for our next announcement.</p></div> : <>
           <div className="mbg-offers__showcase">
             <article className="mbg-offers__feature">
               <div className="mbg-offers__image-wrap">
                 <div className="mbg-offers__poster">
-                  {mainImage ? (
+                  {slides.length > 0 ? (
                     <img
                       className="mbg-offers__banner"
-                      src={mainImage}
-                      alt={offer.title || "Mr Black Guppy announcement"}
+                      src={slides[activeIndex]}
+                      alt={activeSlide.title || "Mr Black Guppy announcement"}
                       loading="lazy"
                       decoding="async"
                     />
@@ -151,11 +203,44 @@ export default function Notifications() {
               </div>
 
               <div className="mbg-offers__feature-body">
+                {slides.length > 1 && (
+                  <div className="mbg-offers__slider-controls"
+                       aria-label="Offer image slideshow">
+                    <button
+                      type="button"
+                      onClick={() => changeSlide(-1)}
+                      aria-label="Previous offer image"
+                    >
+                      &#8249;
+                    </button>
+
+                    <div className="mbg-offers__slider-dots">
+                      {slides.map((_, index) => (
+                        <button
+                          key={index}
+                          type="button"
+                          className={index === activeIndex ? "active" : ""}
+                          aria-label={`Show offer image ${index + 1}`}
+                          aria-current={index === activeIndex ? "true" : undefined}
+                          onClick={() => setSlideIndex(index)}
+                        />
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => changeSlide(1)}
+                      aria-label="Next offer image"
+                    >
+                      &#8250;
+                    </button>
+                  </div>
+                )}
                 <span className="mbg-offers__kicker">
                   EXCLUSIVE ANNOUNCEMENT
                 </span>
-                <h3>{offer.title || "Special Announcement"}</h3>
-                {offer.description && <p>{offer.description}</p>}
+                <h3>{activeSlide.title || "Special Announcement"}</h3>
+                {activeSlide.description && <p>{activeSlide.description}</p>}
               </div>
             </article>
 

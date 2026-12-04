@@ -1,3 +1,4 @@
+import { cartKey } from "../lib/cartVariant";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./floatingCart.css";
@@ -114,7 +115,7 @@ export default function FloatingCart() {
   const updateQuantity = (id, delta) => {
     const updated = cart
       .map((item) => {
-        if (String(item.id) === String(id)) {
+        if (cartKey(item) === String(id)) {
           const newQty = (Number(item.quantity) || 1) + delta;
           return newQty > 0 ? { ...item, quantity: newQty } : null;
         }
@@ -126,7 +127,7 @@ export default function FloatingCart() {
   };
 
   const removeItem = (id) => {
-    const updated = cart.filter((item) => String(item.id) !== String(id));
+    const updated = cart.filter((item) => cartKey(item) !== String(id));
     updateCartAndNotify(updated);
   };
 
@@ -162,7 +163,7 @@ export default function FloatingCart() {
     cart.forEach((item, index) => {
       const qty = Number(item.quantity) || 1;
       const formatted = formatPrice(getEffectivePrice(item));
-      message += `${index + 1}. *${item.name || "Item"}* x ${qty}`;
+      message += `${index + 1}. *${item.name || "Item"}${item.variant_label ? ` (${item.variant_label})` : ""}* x ${qty}`;
       if (formatted) {
         message += ` - ${formatted} each`;
       }
@@ -243,9 +244,13 @@ export default function FloatingCart() {
               ) : (
                 <div className="ak-cart-item-list">
                   {cart.map((item) => (
-                    <div key={item.id} className="ak-cart-item">
+                    <div key={cartKey(item)} className="ak-cart-item">
                       <div className="ak-cart-item-main">
-                        <h4>{item.name || "Aquarium Product"}</h4>
+                        <h4>
+                            {item.name || "Aquarium Product"}
+                            {item.variant_label &&
+                              ` — ${item.variant_label}`}
+                          </h4>
                         <span className="ak-cart-item-price">
                           {formatPrice(getEffectivePrice(item)) || "Price on request"}
                           {getEffectivePrice(item) !== item.price && (
@@ -260,7 +265,7 @@ export default function FloatingCart() {
                         <div className="ak-cart-qty-pill">
                           <button
                             type="button"
-                            onClick={() => updateQuantity(item.id, -1)}
+                            onClick={() => updateQuantity(cartKey(item), -1)}
                             aria-label="Decrease quantity"
                           >
                             −
@@ -268,7 +273,7 @@ export default function FloatingCart() {
                           <span>{item.quantity || 1}</span>
                           <button
                             type="button"
-                            onClick={() => updateQuantity(item.id, 1)}
+                            onClick={() => updateQuantity(cartKey(item), 1)}
                             aria-label="Increase quantity"
                           >
                             +
@@ -278,7 +283,7 @@ export default function FloatingCart() {
                         <button
                           type="button"
                           className="ak-cart-delete-btn"
-                          onClick={() => removeItem(item.id)}
+                          onClick={() => removeItem(cartKey(item))}
                           aria-label={`Remove ${item.name}`}
                         >
                           ✕

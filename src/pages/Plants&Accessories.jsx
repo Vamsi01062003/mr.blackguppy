@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { cartKey, getProductVariants } from "../lib/cartVariant";
 import "./plants&accessories.css";
 
 /* =========================================================
@@ -13,13 +14,7 @@ import "./plants&accessories.css";
 /* =========================================================
    CATEGORIES FALLBACK LIST
    ========================================================= */
-const DEFAULT_CATEGORIES = [
-  "All",
-  "Live Plants",
-  "Accessories",
-  "Fish Food",
-  "Live Cultures",
-];
+
 
 /* =========================================================
    HELPERS
@@ -182,6 +177,7 @@ export default function PlantsAndAccessories() {
   const [error, setError] = useState("");
   const [cart, setCart] = useState(getSavedCart);
   const [addedItems, setAddedItems] = useState([]);
+  const [selectedVariants, setSelectedVariants] = useState({});
 
   /* =======================================================
      ADD PRODUCT TO CART
@@ -190,14 +186,14 @@ export default function PlantsAndAccessories() {
     try {
       const currentCart = getSavedCart();
       const existingItem = currentCart.find(
-        (cartItem) => String(cartItem.id) === String(item.id),
+        (cartItem) => cartKey(cartItem) === cartKey(item),
       );
 
       let updatedCart;
 
       if (existingItem) {
         updatedCart = currentCart.map((cartItem) =>
-          String(cartItem.id) === String(item.id)
+          cartKey(cartItem) === cartKey(item)
             ? {
                 ...cartItem,
                 quantity: (Number(cartItem.quantity) || 1) + 1,
@@ -218,8 +214,8 @@ export default function PlantsAndAccessories() {
 
       setCart(updatedCart);
       setAddedItems((current) => [
-        ...current.filter((id) => String(id) !== String(item.id)),
-        item.id,
+        ...current.filter((id) => String(id) !== cartKey(item)),
+        cartKey(item),
       ]);
 
       /* Notify other cart components on this page */
@@ -477,30 +473,26 @@ export default function PlantsAndAccessories() {
      in plant_accessory_categories or in loaded products
      ======================================================= */
   const categoryFilterList = useMemo(() => {
-    const set = new Set();
-    categories.forEach((c) => {
-      if (c?.name) set.add(c.name.trim());
-    });
-    fish.forEach((item) => {
-      if (
-        item?.category &&
-        typeof item.category === "string" &&
-        item.category.trim() !== ""
-      ) {
-        set.add(item.category.trim());
-      }
-    });
+    const names = categories
+      .map(category => String(category.name || "").trim())
+      .filter(Boolean);
 
-    const list = Array.from(set);
-    if (list.length === 0) {
-      return DEFAULT_CATEGORIES;
-    }
-    return ["All", ...list];
-  }, [categories, fish]);
+    return ["All", ...Array.from(new Set(names))];
+  }, [categories]);
 
   /* =======================================================
      CATEGORY LOOKUP
      ======================================================= */
+  useEffect(() => {
+    if (
+      !loading &&
+      activeCategory !== "All" &&
+      !categoryFilterList.includes(activeCategory)
+    ) {
+      setActiveCategory("All");
+    }
+  }, [categoryFilterList, activeCategory, loading]);
+
   const categoryMap = useMemo(() => {
     const map = new Map();
 
@@ -562,7 +554,7 @@ export default function PlantsAndAccessories() {
     const query = normalize(search);
     const selectedCategory = normalize(activeCategory);
 
-    return fishWithCategories.filter((item) => {
+    const matching = fishWithCategories.filter((item) => {
       const name = normalize(item.name);
       const categoryName = normalize(item.categoryName);
       const categorySlug = normalize(item.categorySlug);
@@ -594,7 +586,62 @@ export default function PlantsAndAccessories() {
 
       return matchesCategory && matchesSearch;
     });
-  }, [fishWithCategories, activeCategory, search]);
+
+    const categoryRank = new Map(
+      categories.map((category, index) => [
+        normalize(category.name),
+        index
+      ])
+    );
+
+    const effectivePrice = item => {
+      const price = Number(item.price);
+      const discount = Number(item.discount_price);
+
+      if (
+        item.price == null ||
+        item.price === "" ||
+        !Number.isFinite(price) ||
+        price < 0
+      ) {
+        return Infinity;
+      }
+
+      if (
+        item.discount_price != null &&
+        item.discount_price !== "" &&
+        Number.isFinite(discount) &&
+        discount > 0 &&
+        discount < price
+      ) {
+        return discount;
+      }
+
+      return price;
+    };
+
+    return matching.sort((a, b) => {
+      const rankA =
+        categoryRank.get(normalize(a.categoryName)) ?? Infinity;
+      const rankB =
+        categoryRank.get(normalize(b.categoryName)) ?? Infinity;
+
+      if (rankA !== rankB) return rankA - rankB;
+
+      const categoryCompare = String(a.categoryName || "")
+        .localeCompare(String(b.categoryName || ""));
+
+      if (categoryCompare !== 0) return categoryCompare;
+
+      const priceA = effectivePrice(a);
+      const priceB = effectivePrice(b);
+
+      if (priceA !== priceB) return priceA < priceB ? -1 : 1;
+
+      return String(a.name || "")
+        .localeCompare(String(b.name || ""));
+    });
+  }, [fishWithCategories, activeCategory, search, categories]);
 
   /* =======================================================
      DEBUG
@@ -756,24 +803,52 @@ export default function PlantsAndAccessories() {
               ================================================= */}
           {!loading && !error && filteredFish.length > 0 && (
             <div className="collection-grid">
-              {filteredFish.slice(0, visibleCount).map((item) => {
+              {filteredFish.slice(0, visibleCount).map((item, index, visibleItems) => {
+                const previous = visibleItems[index - 1];
+                const newCategory =
+                  index === 0 ||
+                  normalize(previous?.categoryName) !==
+                    normalize(item.categoryName);
                 const imageUrl = getProductImageUrl(item.image_url);
 
-                const isAdded = addedItems.some(
-                  (id) => String(id) === String(item.id),
-                );
+                const variants = getProductVariants(item);
+
+                const selectedVariant =
+                  variants.find(
+                    variant =>
+                      variant.label ===
+                      selectedVariants[String(item.id)]
+                  ) || variants[0] || null;
+
+                const variantItem = {
+                  ...item,
+                  variant_label: selectedVariant?.label || "",
+                  price: selectedVariant
+                    ? selectedVariant.price
+                    : item.price,
+                  discount_price: selectedVariant
+                    ? selectedVariant.discount_price
+                    : item.discount_price,
+                };
 
                 const cartItem = cart.find(
-                  (cartProduct) => String(cartProduct.id) === String(item.id),
+                  cartProduct =>
+                    cartKey(cartProduct) === cartKey(variantItem)
                 );
 
+                const isAdded =
+                  Boolean(cartItem) ||
+                  addedItems.some(
+                    id => String(id) === cartKey(variantItem)
+                  );
+
                 // Use the discount only when it is a valid amount below the original price.
-                const originalPrice = Number(item.price);
-                const discountPrice = Number(item.discount_price);
+                const originalPrice = Number(variantItem.price);
+                const discountPrice = Number(variantItem.discount_price);
                 const hasDiscount =
-                  item.discount_price !== null &&
-                  item.discount_price !== undefined &&
-                  item.discount_price !== "" &&
+                  variantItem.discount_price !== null &&
+                  variantItem.discount_price !== undefined &&
+                  variantItem.discount_price !== "" &&
                   Number.isFinite(originalPrice) &&
                   Number.isFinite(discountPrice) &&
                   originalPrice > 0 &&
@@ -784,7 +859,13 @@ export default function PlantsAndAccessories() {
                   : 0;
 
                 return (
-                  <article key={item.id} className="collection-card">
+                  <Fragment key={item.id}>
+                    {newCategory && (
+                      <h2 className="collection-category-heading">
+                        {item.categoryName || "Other"}
+                      </h2>
+                    )}
+                    <article className="collection-card">
                     {/* =====================================
                           IMAGE
                           ===================================== */}
@@ -841,7 +922,40 @@ export default function PlantsAndAccessories() {
                         </div>
                       )}
 
-                      {/* PRICE + STOCK */}
+                      {/* SIZE / WATTS SELECTOR */}
+                        {variants.length > 0 && (
+                          <div className="plant-variant-selector">
+                            <label className="plant-variant-label">
+                              Select Size / Watts
+                            </label>
+
+                            <div className="plant-variant-buttons">
+                              {variants.map(variant => {
+                                const isActive =
+                                  selectedVariant?.label === variant.label;
+
+                                return (
+                                  <button
+                                    key={variant.label}
+                                    type="button"
+                                    aria-pressed={isActive}
+                                    className={`plant-variant-chip ${isActive ? "active" : ""}`}
+                                    onClick={() =>
+                                      setSelectedVariants(previous => ({
+                                        ...previous,
+                                        [String(item.id)]: variant.label,
+                                      }))
+                                    }
+                                  >
+                                    {variant.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* PRICE + STOCK */}
                       <div className="collection-card-bottom">
                         {hasDiscount ? (
                           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -856,11 +970,11 @@ export default function PlantsAndAccessories() {
                             </span>
                           </div>
                         ) : (
-                          item.price !== null &&
-                          item.price !== undefined &&
-                          item.price !== "" && (
+                          variantItem.price !== null &&
+                          variantItem.price !== undefined &&
+                          variantItem.price !== "" && (
                             <span className="collection-card-price">
-                              {formatPrice(item.price)}
+                              {formatPrice(variantItem.price)}
                             </span>
                           )
                         )}
@@ -884,7 +998,7 @@ export default function PlantsAndAccessories() {
                       <button
                         type="button"
                         className="collection-whatsapp-button"
-                        onClick={() => addToCart(item)}
+                        onClick={() => addToCart(variantItem)}
                         disabled={
                           item.stock !== null &&
                           item.stock !== undefined &&
@@ -917,6 +1031,7 @@ export default function PlantsAndAccessories() {
                       </button>
                     </div>
                   </article>
+                  </Fragment>
                 );
               })}
 

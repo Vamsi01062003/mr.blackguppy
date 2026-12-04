@@ -1,6 +1,6 @@
 /** Browser-side WebP optimization; never enlarges a file, gracefully retains originals. */
 export async function compressImage(file, options = {}) {
-  const { maxDimension = 800, targetKB = 25, minDimension = 480, minQuality = 0.65, maxQuality = 0.88 } = options;
+  const { maxDimension = 700, targetKB = 18, minDimension = 450, minQuality = 0.62, maxQuality = 0.85 } = options;
   if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size <= targetKB * 1024) return file;
   if (typeof document === "undefined" || typeof URL === "undefined") return file;
   const objectUrl = URL.createObjectURL(file);
